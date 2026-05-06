@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для тебя, Elenora</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400&family=Pinyon+Script&family=Playfair+Display:italic,wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --rose-gold: #e29578;
+            --cream: #fffaf0;
+            --soft-glow: rgba(226, 149, 120, 0.3);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--cream);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            color: #4a4a4a;
+        }
+
+        /* Атмосферный фон с частицами */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Мягкая виньетка для уюта */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, transparent 60%, rgba(226, 149, 120, 0.1) 100%);
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        #intro-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--cream);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        #text-sequence-screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 900;
+            background: var(--cream);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .start-btn {
+            padding: 18px 45px;
+            border: 1px solid var(--rose-gold);
+            color: var(--rose-gold);
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.8s cubic-bezier(0.165, 0.84, 0.44, 1);
+            letter-spacing: 3px;
+            font-size: 0.8rem;
+            background: transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-btn:hover {
+            background: var(--rose-gold);
+            color: white;
+            box-shadow: 0 0 30px var(--soft-glow);
+            transform: translateY(-2px);
+        }
+
+        #main-content {
+            display: none;
+            opacity: 0;
+        }
+
+        .font-script { font-family: 'Pinyon Script', cursive; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 10px 30px rgba(226, 149, 120, 0.1);
+        }
+
+        .line {
+            height: 1px;
+            width: 0;
+            background: linear-gradient(90deg, transparent, var(--rose-gold), transparent);
+            margin: 20px auto;
+        }
+
+        .koko {
+            width: 100%;
+            max-width: 450px;
+            height: auto;
+            border-radius: 20px;
+            margin: 30px auto 0;
+            display: block;
+            object-fit: cover;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.12);
+            opacity: 0;
+            transform: translateY(40px);
+            border: 10px solid white;
+        }
+
+        /* Мерцающий текст */
+        .glow-text {
+            text-shadow: 0 0 15px var(--soft-glow);
+        }
+
+        @media (max-width: 640px) {
+            .font-script { font-size: 5rem !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Холст для атмосферных частиц -->
+<canvas id="bg-canvas"></canvas>
+
+<audio id="bg-music" loop>
+    <source src="WhatsApp Audio 2026-04-17 at 18.34.09.mpeg" type="audio/mpeg">
+</audio>
+
+<div id="intro-overlay">
+    <button class="start-btn" onclick="startExperience()">Начать историю</button>
+</div>
+
+<div id="text-sequence-screen">
+    <h1 id="dynamic-text" class="font-serif text-3xl md:text-5xl italic leading-relaxed max-w-4xl px-6 glow-text text-gray-700"></h1>
+</div>
+
+<div id="main-content">
+
+    <section class="h-screen flex flex-col items-center justify-center text-center px-4 relative">
+        <span class="font-serif italic text-rose-400 text-xl mb-4 opacity-0" id="header-sub">Единственной</span>
+        <h2 class="font-script text-8xl md:text-9xl text-gray-800 mb-2 glow-text">Elenora</h2>
+        <div class="line" id="header-line"></div>
+        <p class="tracking-[0.5em] text-gray-400 text-[10px] uppercase mt-4">Красота в каждом мгновении</p>
+        <div class="mt-20 animate-pulse text-rose-300">
+            <svg class="w-6 h-6 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+        </div>
+    </section>
+
+    <section class="py-20 px-6 max-w-5xl mx-auto space-y-24">
+        <div class="glass-card p-10 md:p-20 rounded-[50px] text-center reveal">
+            <h3 class="font-serif text-2xl md:text-4xl italic mb-6 text-rose-500">Твоя душа...</h3>
+            <p class="text-gray-600 text-lg leading-relaxed">Ты светишься изнутри. Твоя простота — это настоящая сила, которую невозможно не заметить.</p>
+        </div>
+
+        <div class="glass-card p-10 md:p-20 rounded-[50px] text-center reveal">
+            <h3 class="font-serif text-2xl md:text-4xl italic mb-6 text-rose-500">Твоя доброта...</h3>
+            <p class="text-gray-600 text-lg leading-relaxed">Твоя искренность — большая редкость. Мир становится теплее рядом с тобой.</p>
+        </div>
+    </section>
+
+    <section class="py-32 flex justify-center px-6">
+        <div id="envelope" class="max-w-3xl w-full text-center cursor-pointer group">
+            <div id="env-closed" class="space-y-6 transition-transform duration-700 group-hover:scale-105">
+                <div class="text-6xl filter drop-shadow-lg">✉️</div>
+                <h4 class="font-serif text-3xl italic text-gray-700">Твое послание</h4>
+                <div class="line w-24"></div>
+                <p class="text-rose-400 text-sm uppercase tracking-widest animate-pulse">Открыть</p>
+            </div>
+
+            <div id="env-open" class="hidden space-y-8">
+                <p class="text-gray-700 text-2xl md:text-4xl font-serif italic px-4 leading-snug">
+                    «Сен аябай мээримдүү кызсың. <br> Сен жылуулук тартуулайсың.»
+                </p>
+                <div class="font-script text-6xl text-rose-500 glow-text">Elenora</div>
+                <div class="px-2">
+                    <img src="Elenora.jpeg" class="koko" alt="Elenora">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-20 text-center">
+        <div class="line w-16 mb-6"></div>
+        <p class="text-gray-400 text-[10px] uppercase tracking-[0.3em]">Special Moments &bull; 2026</p>
+    </footer>
+</div>
+
+<script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    // --- ЛОГИКА ЧАСТИЦ (ATMOSPHERE) ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function initCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+        constructor() {
+            this.reset();
+        }
+        reset() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = Math.random() * 3 + 1;
+            this.speedX = Math.random() * 0.5 - 0.25;
+            this.speedY = Math.random() * 0.5 - 0.25;
+            this.opacity = Math.random() * 0.5;
+        }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+            if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+        }
+        draw() {
+            ctx.fillStyle = `rgba(226, 149, 120, ${this.opacity})`;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function createParticles() {
+        for (let i = 0; i < 50; i++) particles.push(new Particle());
+    }
+
+    function animateParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+        requestAnimationFrame(animateParticles);
+    }
+
+    window.addEventListener('resize', initCanvas);
+    initCanvas();
+    createParticles();
+    animateParticles();
+
+    // --- ЛОГИКА ТЕКСТА И АНИМАЦИИ ---
+    const phrases = [
+        "Привет, Elenora...",
+        "Есть люди, которые делают мир лучше просто тем, что они в нем есть.",
+        "Ты — одна из них.",
+        "Этот момент посвящен только тебе."
+    ];
+
+    let phraseIndex = 0;
+
+    function typeEffect(text, callback) {
+        const el = document.getElementById("dynamic-text");
+        el.innerHTML = "";
+        let i = 0;
+        const timer = setInterval(() => {
+            if (i < text.length) {
+                el.innerHTML += text.charAt(i);
+                i++;
+            } else {
+                clearInterval(timer);
+                setTimeout(callback, 2500);
+            }
+        }, 50);
+    }
+
+    function startExperience() {
+        const audio = document.getElementById('bg-music');
+        audio.play().catch(() => {});
+
+        gsap.to("#intro-overlay", {
+            opacity: 0,
+            duration: 1.5,
+            onComplete: () => {
+                document.getElementById('intro-overlay').style.display = 'none';
+                document.getElementById('text-sequence-screen').style.display = 'flex';
+                showNextPhrase();
+            }
+        });
+    }
+
+    function showNextPhrase() {
+        if (phraseIndex < phrases.length) {
+            typeEffect(phrases[phraseIndex], () => {
+                gsap.to("#dynamic-text", { opacity: 0, duration: 1, onComplete: () => {
+                    phraseIndex++;
+                    gsap.set("#dynamic-text", { opacity: 1 });
+                    showNextPhrase();
+                }});
+            });
+        } else {
+            gsap.to("#text-sequence-screen", {
+                opacity: 0,
+                duration: 2,
+                onComplete: showMainContent
+            });
+        }
+    }
+
+    function showMainContent() {
+        document.getElementById('text-sequence-screen').style.display = 'none';
+        const main = document.getElementById('main-content');
+        main.style.display = 'block';
+
+        gsap.to(main, { opacity: 1, duration: 2 });
+        gsap.to("#header-sub", { opacity: 1, y: 0, duration: 1, delay: 0.5 });
+        gsap.to("#header-line", { width: 150, duration: 1.5, delay: 0.8 });
+
+        gsap.utils.toArray(".reveal").forEach(box => {
+            gsap.from(box, {
+                scrollTrigger: { trigger: box, start: "top 85%" },
+                opacity: 0,
+                y: 40,
+                duration: 1.5,
+                ease: "power2.out"
+            });
+        });
+    }
+
+    document.getElementById('envelope').addEventListener('click', function () {
+        const closed = document.getElementById('env-closed');
+        const open = document.getElementById('env-open');
+
+        if (!closed.classList.contains('hidden')) {
+            closed.style.display = 'none';
+            closed.classList.add('hidden');
+            open.classList.remove('hidden');
+
+            gsap.from(open, { opacity: 0, scale: 0.9, duration: 1.2 });
+            gsap.to(".koko", { opacity: 1, y: 0, duration: 2, delay: 0.3, ease: "power3.out" });
+
+            confetti({
+                particleCount: 100,
+                spread: 100,
+                origin: { y: 0.7 },
+                colors: ['#e29578', '#fffaf0', '#d4a373']
+            });
+        }
+    });
+</script>
+
+</body>
+</html>
